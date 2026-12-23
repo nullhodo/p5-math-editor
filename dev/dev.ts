@@ -1,4 +1,4 @@
-import sample from "../examples/wave.js" with { type: "text" };
+import sample from "../examples/ripple.js" with { type: "text" };
 import type { FromWebview } from "../src/protocol";
 import { pageBody } from "../src/webview/page";
 

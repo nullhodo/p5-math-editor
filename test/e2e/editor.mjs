@@ -33,7 +33,6 @@ if (process.env.SHOT) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: process.env.SHOT });
 }
-
 /** 本文を差し替え、カーソルを末尾に置く */
 async function start(text) {
     await page.evaluate(
@@ -63,6 +62,20 @@ async function check(name, before, keys, expected) {
         console.log(`     期待: ${expected}\n     実際: ${actual}`);
         process.exitCode = 1;
     }
+}
+
+if (process.env.MATH_SHOT) {
+    await start(
+        [
+            "let d = sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);",
+            "let a = (-b + sqrt(b ** 2 - 4 * a * c)) / (2 * a);",
+            "let e = (1 + 1 / n) ** n + 2 ** (1 / 2) + 2 ** 3 ** 2;",
+            "let g = sqrt(1 / (2 * PI)) * exp(-(x ** 2) / 2);",
+            "let h = f(sqrt(x), sqrt(sqrt(y)), x ** 2);",
+            "let i = sqrt(_) + x ** _ + 1 / _;"
+        ].join("\n")
+    );
+    await page.screenshot({ path: process.env.MATH_SHOT });
 }
 
 await check("/ で分母に移る", " ", ["x = 1/3"], " x = 1 / 3");
@@ -138,11 +151,72 @@ await check(
     " 1 / 2+3"
 );
 
+await check(
+    "閉じ括弧で分数を出る",
+    " ",
+    ["circle(1/2, x/3)", ";"],
+    " circle(1 / 2, x / 3);"
+);
+await check("sqrt( で根号になる", " ", ["sqrt(x + 1) * 2"], " sqrt(x + 1) * 2");
+await check("関数の引数の中の根号", " ", ["f(sqrt(x), 1)"], " f(sqrt(x), 1)");
+await check("根号の中の関数", " ", ["sqrt(abs(x) + 1)"], " sqrt(abs(x) + 1)");
+await check("Math.sqrt も根号になる", " ", ["Math.sqrt(2)"], " Math.sqrt(2)");
+await check("空の根号を消す", " ", ["1 + sqrt(", "<Backspace>"], " 1 + ");
+await check(
+    "根号の中に分数を作る",
+    " ",
+    ["sqrt(1/2)", " + 3"],
+    " sqrt(1 / 2) + 3"
+);
+await check(
+    "** で累乗になる",
+    " ",
+    ["x**2", "<ArrowRight>", " + 1"],
+    " x ** 2 + 1"
+);
+await check("^ で累乗になる", " ", ["x^2", "<Enter>", " + 1"], " x ** 2 + 1");
+await check("指数の足し算に括弧を補う", " ", ["x^n+1"], " x ** (n+1)");
+await check(
+    "空の指数で消すと底が残る",
+    " ",
+    ["x^", "<Backspace>", "+1"],
+    " x+1"
+);
+await check("^^ は普通の ^ に戻る", " a", ["^^b"], " a ^ b");
+await check("**= は代入になる", " x", ["**=2"], " x **= 2");
+await check(
+    "分数全体を2乗する",
+    " ",
+    ["1/2", "<Enter>", "^2"],
+    " (1 / 2) ** 2"
+);
+await check("負の数を2乗する", " ", ["y = -x^2"], " y = -(x ** 2)");
+await check("分子に累乗を書く", " ", ["x^2", "<Enter>", "/2"], " x ** 2 / 2");
+await check(
+    "底を書き換える",
+    " x ** 2",
+    ["<ArrowLeft>", "<ArrowLeft>", "<ArrowLeft>", "1"],
+    " x1 ** 2"
+);
+await check(
+    "三平方の定理",
+    " ",
+    ["sqrt(a^2", "<ArrowRight>", " + b^2)", ";"],
+    " sqrt(a ** 2 + b ** 2);"
+);
+await check(
+    "内側の根号から分母へ下りる",
+    " ",
+    ["1/3", "<ArrowUp>", " + sqrt(2", "<ArrowDown>", "0"],
+    " (1 + sqrt(2)) / 30"
+);
+await check("複数行コメントを邪魔しない", " ", ["/** x"], " /** x");
+
 await start(" 1 / 2 + 3 / 4");
-await page.locator(".frac-num .cm-content").nth(1).click();
+await page.locator(".slot-num .cm-content").nth(1).click();
 await page.keyboard.press("End");
 await page.keyboard.type("0");
-await page.locator(".frac-den .cm-content").nth(0).click();
+await page.locator(".slot-den .cm-content").nth(0).click();
 await page.keyboard.press("End");
 await page.keyboard.type("0");
 assert.equal(await saved(), " 1 / 20 + 30 / 4");

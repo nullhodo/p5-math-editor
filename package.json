@@ -1,8 +1,8 @@
 {
     "name": "p5-math-editor",
     "displayName": "p5 Math Editor",
-    "description": "p5.jsの割り算を2段の分数で読み書きできるエディタ",
-    "version": "0.1.0",
+    "description": "p5.jsの分数、根号、累乗を数式の形で読み書きできるエディタ",
+    "version": "0.2.0",
     "publisher": "local",
     "private": true,
     "engines": {
@@ -71,7 +71,7 @@
         "dev": "node esbuild.mjs --serve",
         "watch": "node esbuild.mjs --watch",
         "check": "tsc --noEmit",
-        "test": "vitest run test/fraction.test.ts",
+        "test": "vitest run test/formula.test.ts",
         "format": "prettier --write src test dev esbuild.mjs",
         "package": "pnpm build && vsce package --no-dependencies --skip-license --allow-missing-repository --no-rewrite-relative-links",
         "test:editor": "node test/e2e/editor.mjs",
