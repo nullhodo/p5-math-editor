@@ -212,6 +212,26 @@ await check(
 );
 await check("複数行コメントを邪魔しない", " ", ["/** x"], " /** x");
 
+const lineHeight = (n) =>
+    page
+        .locator("#editor > .cm-editor > .cm-scroller > .cm-content > .cm-line")
+        .nth(n)
+        .evaluate((line) => line.getBoundingClientRect().height);
+await start(
+    [
+        "1 / 2",
+        "1 / (1 + 1 / 2)",
+        "1 / (1 + 1 / (1 + 1 / (1 + 1 / (1 + 1 / 2))))"
+    ].join("\n")
+);
+const [one, two, five] = [
+    await lineHeight(0),
+    await lineHeight(1),
+    await lineHeight(2)
+];
+assert.ok(five < one + (two - one) * 4 + 1, `${one}, ${two}, ${five}`);
+console.log("ok   n重分数が必要以上に高くならない");
+
 await start(" a * b * c / d");
 assert.equal(await page.locator(".times").count(), 2);
 await start(" a * b");

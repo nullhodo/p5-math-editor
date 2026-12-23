@@ -81,10 +81,12 @@ function build(
         )
     );
     const brackets = Decoration.set(
-        findTallBrackets(source, formulas).map(({ at, height }) =>
+        findTallBrackets(source, formulas).map(({ at, height, shift }) =>
             Decoration.mark({
                 class: "tall-bracket",
-                attributes: { style: `--tall:${height.toFixed(2)}` }
+                attributes: {
+                    style: `--tall:${height.toFixed(2)};--shift:${shift.toFixed(2)}`
+                }
             }).range(at, at + 1)
         ),
         true

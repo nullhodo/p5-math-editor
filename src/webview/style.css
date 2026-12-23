@@ -182,12 +182,11 @@ button:focus-visible {
     outline: 1px solid var(--accent);
 }
 
-/* 上下の行を同じ高さにして、分数の線を本文の文字の中央にそろえる */
+/* 分子の下端 (線の位置) が分数のベースラインになるので、文字の中央まで持ち上げる */
 .frac {
-    grid-template-rows: 1fr auto 1fr;
     justify-items: center;
     margin: 4px 2px;
-    vertical-align: middle;
+    vertical-align: 0.28em;
 }
 .frac-bar {
     justify-self: stretch;
@@ -203,13 +202,11 @@ button:focus-visible {
     font-size: max(0.92em, 11px);
 }
 .formula .slot-num {
-    align-self: end;
+    /* 文字のベースラインを外に伝えず、代わりに下端を使わせる */
+    contain: layout;
 }
-.formula .slot-den {
-    align-self: start;
-}
-.frac > .slot-empty {
-    margin: 3px 0;
+.frac > .slot-den.slot-empty {
+    margin-top: 3px;
 }
 
 .sqrt {
@@ -278,7 +275,8 @@ button:focus-visible {
 /* 括弧の字形は文字の大きさの約1.2倍の高さがある */
 .tall-bracket {
     display: inline-block;
-    transform: scaleY(calc((var(--tall) - 0.2) / 1.2));
+    transform: translateY(calc(var(--shift) * 1em))
+        scaleY(calc((var(--tall) - 0.2) / 1.2));
 }
 
 .tok-keyword,

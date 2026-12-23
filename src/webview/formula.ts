@@ -400,37 +400,58 @@ const SCALE: Record<Role, number> = {
 };
 const LINE = 1.45;
 
-/** 1行の高さの目安。文字の大きさを1とする */
-function textHeight(text: string): number {
-    const margin = { frac: 0.5, sqrt: 0.1, pow: 0 };
-    return Math.max(
-        LINE,
-        ...findFormulas(text).map(
-            (f) => formulaHeight(text, f) + margin[f.kind]
-        )
-    );
+/** 行の中央から上端と下端までの長さの目安。文字の大きさを1とする */
+interface Extent {
+    up: number;
+    down: number;
+}
+const PLAIN: Extent = { up: LINE / 2, down: LINE / 2 };
+const heightOf = ({ up, down }: Extent) => up + down;
+const union = (extents: Extent[]): Extent => ({
+    up: Math.max(...extents.map((e) => e.up)),
+    down: Math.max(...extents.map((e) => e.down))
+});
+
+function textExtent(text: string): Extent {
+    const margin = { frac: 0.25, sqrt: 0.05, pow: 0 };
+    return union([
+        PLAIN,
+        ...findFormulas(text).map((f) => {
+            const { up, down } = formulaExtent(text, f);
+            return { up: up + margin[f.kind], down: down + margin[f.kind] };
+        })
+    ]);
+}
+
+function slotExtent(source: string, slot: Range, role: Role): Extent {
+    const text = toSlotText(source.slice(slot.from, slot.to));
+    const { up, down } = textExtent(text);
+    return { up: up * SCALE[role], down: down * SCALE[role] };
 }
 
 /** 指数を持ち上げる高さ。底や指数が高いほど上に置く */
 export function powerRaise(source: string, formula: Formula): number {
-    const base = textHeight(source.slice(formula.start, formula.from));
-    const [exp] = formula.slots;
-    const height = textHeight(toSlotText(source.slice(exp.from, exp.to)));
-    return 0.45 + (base - LINE) / 2 + (height - LINE) / 6;
+    const base = textExtent(source.slice(formula.start, formula.from));
+    const exp = slotExtent(source, formula.slots[0], "exp");
+    const extra = exp.down - PLAIN.down * SCALE.exp;
+    return 0.45 + (base.up - PLAIN.up) + extra * 0.45;
 }
 
-/** 数式の高さの目安。行の中央から上下に同じだけ広がるとみなす */
-function formulaHeight(source: string, formula: Formula): number {
-    const heights = formula.slots.map((slot, i) => {
-        const text = toSlotText(source.slice(slot.from, slot.to));
-        return SCALE[ROLES[formula.kind][i]] * textHeight(text);
-    });
-    if (formula.kind === "frac") return 2 * Math.max(...heights);
-    if (formula.kind === "sqrt") return heights[0] + 0.15;
-    const plain = heights[0] <= SCALE.exp * LINE;
+function formulaExtent(source: string, formula: Formula): Extent {
+    const slots = formula.slots.map((slot, i) =>
+        slotExtent(source, slot, ROLES[formula.kind][i])
+    );
+    if (formula.kind === "frac") {
+        // 分数の線が行の中央にくる
+        return { up: heightOf(slots[0]), down: heightOf(slots[1]) };
+    }
+    const [inner] = slots;
+    if (formula.kind === "sqrt") {
+        return { up: inner.up + 0.15, down: inner.down };
+    }
     const raise = powerRaise(source, formula);
-    if (plain && raise <= 0.6) return LINE;
-    return 2 * (raise + heights[0] / 2);
+    if (raise <= 0.6 && heightOf(inner) <= SCALE.exp * LINE) return PLAIN;
+    return union([PLAIN, { up: inner.up + raise, down: inner.down - raise }]);
 }
 
 /** 数式を同じ長さの式に置き換え、枠の中の括弧や入力途中の式に左右されないようにする */
@@ -458,17 +479,24 @@ export function findTimes(source: string, formulas: Formula[]): number[] {
     return found;
 }
 
-/** 高い数式を囲む括弧の位置と、その数式の高さ */
+export interface TallBracket {
+    at: number;
+    height: number;
+    /** 行の中央から下へずらす長さ */
+    shift: number;
+}
+
+/** 高い数式を囲む括弧の位置と、その数式に合わせた高さ */
 export function findTallBrackets(
     source: string,
     formulas: Formula[]
-): { at: number; height: number }[] {
+): TallBracket[] {
     // 1文字分とほとんど変わらない高さなら、伸ばさない
     const tall = formulas
-        .map((f) => ({ ...rangeOf(f), height: formulaHeight(source, f) }))
-        .filter((f) => f.height > LINE + 0.25);
+        .map((f) => ({ ...rangeOf(f), extent: formulaExtent(source, f) }))
+        .filter((f) => heightOf(f.extent) > LINE + 0.25);
     if (!tall.length) return [];
-    const found: { at: number; height: number }[] = [];
+    const found: TallBracket[] = [];
     parser.parse(maskFormulas(source, formulas)).iterate({
         enter({ node }) {
             const open = node.getChild("(") ?? node.getChild("[");
@@ -479,8 +507,13 @@ export function findTallBrackets(
                 (f) => f.from >= open.to && f.to <= close.from
             );
             if (!inside.length) return;
-            const height = Math.max(...inside.map((f) => f.height));
-            found.push({ at: open.from, height }, { at: close.from, height });
+            const extent = union([PLAIN, ...inside.map((f) => f.extent)]);
+            const height = heightOf(extent);
+            const shift = (extent.down - extent.up) / 2;
+            found.push(
+                { at: open.from, height, shift },
+                { at: close.from, height, shift }
+            );
         }
     });
     return found.sort((a, b) => a.at - b.at);

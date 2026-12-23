@@ -271,6 +271,21 @@ describe("累乗", () => {
     });
 });
 
+describe("n重分数", () => {
+    const nest = (depth: number): string =>
+        depth ? `1 + 1 / (${nest(depth - 1)})` : "x";
+    const bracket = (source: string) =>
+        findTallBrackets(source, findFormulas(source))[0];
+    it("重ねても高さが倍々に増えない", () => {
+        const height = (depth: number) => bracket(`f(${nest(depth)})`).height;
+        expect(height(6) - height(5)).toBeLessThan(height(2) - height(1) + 0.1);
+    });
+    it("下に伸びる分だけ括弧を下げる", () => {
+        expect(bracket("f(1 / 2)").shift).toBeCloseTo(0);
+        expect(bracket(`f(${nest(3)})`).shift).toBeGreaterThan(1);
+    });
+});
+
 describe("掛け算の記号", () => {
     const times = (source: string) => findTimes(source, findFormulas(source));
     it("掛け算だけを見つける", () => {
