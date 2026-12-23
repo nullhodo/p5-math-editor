@@ -433,6 +433,31 @@ function formulaHeight(source: string, formula: Formula): number {
     return 2 * (raise + heights[0] / 2);
 }
 
+/** 数式を同じ長さの式に置き換え、枠の中の括弧や入力途中の式に左右されないようにする */
+function maskFormulas(source: string, formulas: Formula[]): string {
+    let masked = source;
+    for (const f of formulas) {
+        const filler = "x".repeat(f.to - f.from);
+        masked =
+            masked.slice(0, f.from) +
+            (f.kind === "pow" ? `+${filler.slice(1)}` : filler) +
+            masked.slice(f.to);
+    }
+    return masked;
+}
+
+/** 数式の外にある、掛け算の「*」の位置 */
+export function findTimes(source: string, formulas: Formula[]): number[] {
+    const found: number[] = [];
+    parser.parse(maskFormulas(source, formulas)).iterate({
+        enter({ name, from, to, node }) {
+            if (name !== "ArithOp" || source.slice(from, to) !== "*") return;
+            if (node.parent?.name === "BinaryExpression") found.push(from);
+        }
+    });
+    return found;
+}
+
 /** 高い数式を囲む括弧の位置と、その数式の高さ */
 export function findTallBrackets(
     source: string,
@@ -443,17 +468,8 @@ export function findTallBrackets(
         .map((f) => ({ ...rangeOf(f), height: formulaHeight(source, f) }))
         .filter((f) => f.height > LINE + 0.25);
     if (!tall.length) return [];
-    // 数式を同じ長さの式に置き換え、枠の中の括弧や入力途中の式に左右されないようにする
-    let masked = source;
-    for (const f of formulas) {
-        const filler = "x".repeat(f.to - f.from);
-        masked =
-            masked.slice(0, f.from) +
-            (f.kind === "pow" ? `+${filler.slice(1)}` : filler) +
-            masked.slice(f.to);
-    }
     const found: { at: number; height: number }[] = [];
-    parser.parse(masked).iterate({
+    parser.parse(maskFormulas(source, formulas)).iterate({
         enter({ node }) {
             const open = node.getChild("(") ?? node.getChild("[");
             const close = node.getChild(")") ?? node.getChild("]");

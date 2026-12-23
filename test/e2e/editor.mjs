@@ -212,6 +212,16 @@ await check(
 );
 await check("複数行コメントを邪魔しない", " ", ["/** x"], " /** x");
 
+await start(" a * b * c / d");
+assert.equal(await page.locator(".times").count(), 2);
+await start(" a * b");
+await page.keyboard.press("Control+a");
+await page.keyboard.press("Control+c");
+await page.keyboard.press("End");
+await page.keyboard.press("Control+v");
+assert.equal(await saved(), " a * b a * b");
+console.log("ok   ×の見た目でも、保存とコピーは * のまま");
+
 await start(" 1 / 2 + 3 / 4");
 await page.locator(".slot-num .cm-content").nth(1).click();
 await page.keyboard.press("End");

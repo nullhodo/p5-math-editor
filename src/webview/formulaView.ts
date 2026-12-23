@@ -38,6 +38,7 @@ import {
     editSlot,
     findFormulas,
     findTallBrackets,
+    findTimes,
     powerRaise,
     toOperand,
     toSlotText,
@@ -55,9 +56,13 @@ interface FormulaState {
     deco: DecorationSet;
     /** 中の数式の高さに合わせて伸ばす括弧 */
     brackets: DecorationSet;
+    /** ×の見た目にする掛け算の記号 */
+    times: DecorationSet;
     /** 枠の編集後、まだ全体を解析し直していない */
     stale: boolean;
 }
+
+const timesMark = Decoration.mark({ class: "times" });
 
 function build(
     source: string,
@@ -84,7 +89,10 @@ function build(
         ),
         true
     );
-    return { formulas, deco, brackets, stale };
+    const times = Decoration.set(
+        findTimes(source, formulas).map((at) => timesMark.range(at, at + 1))
+    );
+    return { formulas, deco, brackets, times, stale };
 }
 
 const formulaField = StateField.define<FormulaState>({
@@ -121,6 +129,7 @@ const formulaField = StateField.define<FormulaState>({
     provide: (field) => [
         EditorView.decorations.from(field, (v) => v.deco),
         EditorView.decorations.from(field, (v) => v.brackets),
+        EditorView.decorations.from(field, (v) => v.times),
         EditorView.atomicRanges.of((view) => view.state.field(field).deco)
     ]
 });
