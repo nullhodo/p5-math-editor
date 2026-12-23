@@ -3,6 +3,7 @@ import {
     editSlot,
     findFormulas,
     findTallBrackets,
+    findTimes,
     hasPlaceholder,
     toOperand,
     toSlotText,
@@ -267,5 +268,20 @@ describe("累乗", () => {
         expect(count("f(sqrt(x))")).toBe(0);
         expect(count("f(sqrt(1 / x))")).toBe(2);
         expect(count("(a / b) ** 2")).toBe(2);
+    });
+});
+
+describe("掛け算の記号", () => {
+    const times = (source: string) => findTimes(source, findFormulas(source));
+    it("掛け算だけを見つける", () => {
+        expect(times("a * b * c")).toEqual([2, 6]);
+        expect(times("2 *")).toEqual([2]);
+        expect(times("a ** b; a *= 2; function* f() { yield* g() }")).toEqual(
+            []
+        );
+        expect(times('"a * b"; /* a * b */ // a * b')).toEqual([]);
+    });
+    it("枠の中の掛け算は、枠のエディタに任せる", () => {
+        expect(times("a * b / c + sqrt(d * e) * f")).toEqual([24]);
     });
 });
