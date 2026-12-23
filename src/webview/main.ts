@@ -3,8 +3,8 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers } from "@codemirror/view";
 import { diffText } from "../diff";
 import type { FromWebview, ToWebview } from "../protocol";
-import { hasPlaceholder } from "./fraction";
-import { fractionEditing, fromOutside } from "./fractionView";
+import { hasPlaceholder } from "./formula";
+import { formulaEditing, fromOutside } from "./formulaView";
 import { Preview, type SketchError } from "./preview";
 import "./style.css";
 
@@ -34,7 +34,7 @@ const view = new EditorView({
             lineNumbers(),
             // VS Codeの中では、元に戻す操作はVS Code側の履歴に任せる
             ownHistory ? [history(), keymap.of(historyKeymap)] : [],
-            fractionEditing(),
+            formulaEditing(),
             EditorView.contentAttributes.of({ "aria-label": "コード" }),
             EditorView.updateListener.of((update) => {
                 if (!update.docChanged) return;

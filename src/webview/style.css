@@ -152,14 +152,42 @@ button:focus-visible {
     box-shadow: 0 1px 0 var(--accent);
 }
 
+.formula {
+    display: inline-grid;
+    cursor: text;
+}
+.formula .slot {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 1.2em;
+}
+#editor .slot .cm-scroller {
+    height: auto;
+    overflow: visible;
+    line-height: 1.45;
+}
+#editor .slot .cm-content {
+    min-height: 0;
+    padding: 0;
+}
+#editor .slot .cm-line {
+    padding: 0;
+    text-align: center;
+}
+.formula .slot-empty {
+    outline: 1px dashed var(--muted);
+    outline-offset: -1px;
+}
+.formula .slot-empty:focus-within {
+    outline: 1px solid var(--accent);
+}
+
 /* 上下の行を同じ高さにして、分数の線を本文の文字の中央にそろえる */
 .frac {
-    display: inline-grid;
     grid-template-rows: 1fr auto 1fr;
     justify-items: center;
     margin: 4px 2px;
     vertical-align: middle;
-    cursor: text;
 }
 .frac-bar {
     justify-self: stretch;
@@ -169,39 +197,63 @@ button:focus-visible {
 .frac:focus-within > .frac-bar {
     border-color: var(--accent);
 }
-.frac .frac-slot {
-    box-sizing: border-box;
-    width: max-content;
-    min-width: 1.2em;
+.formula .slot-num,
+.formula .slot-den {
     padding: 0 4px;
     font-size: max(0.92em, 11px);
 }
-.frac .frac-num {
+.formula .slot-num {
     align-self: end;
 }
-.frac .frac-den {
+.formula .slot-den {
     align-self: start;
 }
-#editor .frac .cm-scroller {
-    height: auto;
-    overflow: visible;
-    line-height: 1.45;
-}
-#editor .frac .cm-content {
-    min-height: 0;
-    padding: 0;
-}
-#editor .frac .cm-line {
-    padding: 0;
-    text-align: center;
-}
-.frac .frac-empty {
+.frac > .slot-empty {
     margin: 3px 0;
-    outline: 1px dashed var(--muted);
-    outline-offset: -1px;
 }
-.frac .frac-empty:focus-within {
-    outline: 1px solid var(--accent);
+
+.sqrt {
+    position: relative;
+    margin: 2px 2px 2px 1px;
+    padding-left: 0.75em;
+    vertical-align: baseline;
+}
+.sqrt-sign {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0.75em;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5px;
+}
+.sqrt-sign path {
+    vector-effect: non-scaling-stroke;
+}
+.formula .slot-radicand {
+    padding: 0 3px;
+    border-top: 1.5px solid currentColor;
+}
+.sqrt:focus-within > .sqrt-sign {
+    stroke: var(--accent);
+}
+.sqrt:focus-within > .slot-radicand {
+    border-color: var(--accent);
+}
+
+.pow {
+    margin-left: 1px;
+    vertical-align: calc(var(--raise) * 1em);
+}
+.formula .slot-exp {
+    min-width: 0.6em;
+    font-size: max(0.75em, 10px);
+}
+.formula .slot-exp.slot-empty {
+    min-width: 1.2em;
 }
 
 /* 括弧の字形は文字の大きさの約1.2倍の高さがある */

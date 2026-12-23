@@ -59,7 +59,7 @@ try {
     console.log("ok   VS Codeの中でスケッチが動く");
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 
-    const den = frame.locator(".frac-den .cm-content");
+    const den = frame.locator(".slot-den .cm-content");
     await den.click();
     await page.keyboard.press("End");
     await page.keyboard.type(" + 3");

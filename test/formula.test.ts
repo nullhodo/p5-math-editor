@@ -1,43 +1,45 @@
 import { describe, expect, it } from "vitest";
 import {
     editSlot,
-    findFractions,
+    findFormulas,
     findTallBrackets,
     hasPlaceholder,
-    slashToFraction,
     toOperand,
-    toSlotText
-} from "../src/webview/fraction";
+    toSlotText,
+    typeFormula
+} from "../src/webview/formula";
 import { diffText } from "../src/diff";
 import { guardLoops } from "../src/webview/loopGuard";
 
 const parts = (source: string) =>
-    findFractions(source).map((f) => [
-        source.slice(f.num.from, f.num.to),
-        source.slice(f.den.from, f.den.to)
-    ]);
+    findFormulas(source).map((f) =>
+        f.slots.map((slot) => source.slice(slot.from, slot.to))
+    );
 
-/** 「/」を打った後のソース。| はカーソル、[ ] は選択範囲 */
-function slash(marked: string): string | null {
+const slash = (marked: string) => type(marked, "/");
+
+/** 文字を打った後のソース。| はカーソル、[ ] は選択範囲 */
+function type(marked: string, text: string): string | null {
     const from = marked.search(/[|[]/);
     const to = marked.includes("|") ? from : marked.indexOf("]") - 1;
     const source = marked.replace(/[|[\]]/g, "");
-    const result = slashToFraction(source, from, to);
+    const result = typeFormula(source, from, to, text);
     if (!result) return null;
     const { edit } = result;
     return source.slice(0, edit.from) + edit.insert + source.slice(edit.to);
 }
 
 function edited(source: string, side: "num" | "den", text: string) {
-    const { edit, fraction } = editSlot(
+    const index = side === "num" ? 0 : 1;
+    const { edit, formula } = editSlot(
         source,
-        findFractions(source)[0],
-        side,
+        findFormulas(source)[0],
+        index,
         text
     );
     const next =
         source.slice(0, edit.from) + edit.insert + source.slice(edit.to);
-    expect(findFractions(next)[0]).toEqual(fraction);
+    expect(findFormulas(next)[0]).toEqual(formula);
     return next;
 }
 
@@ -153,7 +155,7 @@ describe("ループの監視", () => {
 
 describe("括弧の高さ", () => {
     const tall = (source: string) =>
-        findTallBrackets(source, findFractions(source));
+        findTallBrackets(source, findFormulas(source));
     it("分数を含む括弧だけを伸ばす", () => {
         expect(tall("f(a) + g(1 / 2)").map((b) => b.at)).toEqual([8, 14]);
         expect(tall("[1 / 2]").map((b) => b.at)).toEqual([0, 6]);
@@ -167,14 +169,103 @@ describe("括弧の高さ", () => {
     });
     it("枠の中が入力途中でも保つ", () => {
         const source = "f(1 / (sin()) )";
-        const fraction = {
+        const formula = {
+            kind: "frac" as const,
             from: 2,
             to: 13,
-            num: { from: 2, to: 3 },
-            den: { from: 6, to: 13 }
+            start: 2,
+            slots: [
+                { from: 2, to: 3 },
+                { from: 6, to: 13 }
+            ]
         };
-        expect(findTallBrackets(source, [fraction]).map((b) => b.at)).toEqual([
+        expect(findTallBrackets(source, [formula]).map((b) => b.at)).toEqual([
             1, 14
         ]);
+    });
+});
+
+describe("根号", () => {
+    it("引数が1つのsqrtだけを根号にする", () => {
+        expect(parts("sqrt(x + 1) + Math.sqrt( y )")).toEqual([
+            ["x + 1"],
+            ["y"]
+        ]);
+        expect(parts("sqrt()")).toEqual([[""]]);
+        expect(parts("sqrt(a, b); sqrt(...a); v.sqrt(a)")).toEqual([]);
+        expect(parts("sqrt(/* c */ a)")).toEqual([]);
+        expect(parts("function sqrt(a) {}")).toEqual([]);
+    });
+    it("カンマがなければ括弧を足さない", () => {
+        expect(toOperand("a + b", "radicand")).toBe("a + b");
+        expect(toOperand("a, b", "radicand")).toBe("(a, b)");
+    });
+    it("括弧の入力で枠になる", () => {
+        expect(type("x = sqrt|;", "(")).toBe("x = sqrt(_);");
+        expect(type("Math.sqrt|", "(")).toBe("Math.sqrt(_)");
+        expect(type("mysqrt|", "(")).toBeNull();
+        expect(type("v.sqrt|", "(")).toBeNull();
+        expect(type("sqrt|x", "(")).toBeNull();
+        expect(type('"sqrt|"', "(")).toBeNull();
+        expect(type("function sqrt|", "(")).toBeNull();
+    });
+});
+
+describe("累乗", () => {
+    it("指数だけを枠にする", () => {
+        expect(parts("x ** 2 + y**(n + 1)")).toEqual([["2"], ["(n + 1)"]]);
+        expect(parts("(a / b) ** 2")).toEqual([["a", "b"], ["2"]]);
+    });
+    it("JSと同じく右から結合する", () => {
+        expect(parts("2 ** 3 ** 4 ** 5")).toEqual([["3 ** 4 ** 5"]]);
+    });
+    it("構文エラーになる式は数式にしない", () => {
+        expect(parts("-x ** 2")).toEqual([]);
+    });
+    it.each(["^", "*"])("%s の入力で枠になる", (key) => {
+        const power = (marked: string) =>
+            type(key === "*" ? marked.replace("|", "*|") : marked, key);
+        expect(power("x|")).toBe("x ** _");
+        expect(power("x |;")).toBe("x ** _;");
+        expect(power("(a + b)|")).toBe("(a + b) ** _");
+        expect(power("a + b|")).toBe("a + b ** _");
+        expect(power("sqrt(x)|")).toBe("sqrt(x) ** _");
+        expect(power("|")).toBeNull();
+        expect(power("// x|")).toBeNull();
+        expect(power('"x|"')).toBeNull();
+    });
+    it("見た目どおりの範囲を底にする", () => {
+        expect(type("1 / 2|", "^")).toBe("(1 / 2) ** _");
+        expect(type("a + x ** 2|", "^")).toBe("a + (x ** 2) ** _");
+        expect(type("y = -x|;", "^")).toBe("y = -(x ** _);");
+        expect(type("-f(x)|", "^")).toBe("-(f(x) ** _)");
+        expect(type("[a + b]", "^")).toBe("(a + b) ** _");
+        expect(type("[-a]", "^")).toBe("(-a) ** _");
+    });
+    it("コメントの始まりを累乗にしない", () => {
+        expect(type("a /*|", "*")).toBeNull();
+        expect(type("/*|", "*")).toBeNull();
+        expect(type("/**\n *|", "*")).toBeNull();
+    });
+    it("指数を編集しても値が変わらない", () => {
+        for (const text of ["2", "-1", "a + 1", "a * 2", "a / 2", "a ** 2"]) {
+            const source = "b ** 1 + 1";
+            const { edit } = editSlot(source, findFormulas(source)[0], 0, text);
+            const next =
+                source.slice(0, edit.from) +
+                edit.insert +
+                source.slice(edit.to);
+            const run = (s: string) =>
+                new Function("a", "b", `return ${s}`)(2, 3);
+            expect(run(next), next).toBeCloseTo(run(`b ** (${text}) + 1`));
+        }
+    });
+    it("高い式のときだけ括弧を伸ばす", () => {
+        const count = (source: string) =>
+            findTallBrackets(source, findFormulas(source)).length;
+        expect(count("f(x ** 2)")).toBe(0);
+        expect(count("f(sqrt(x))")).toBe(0);
+        expect(count("f(sqrt(1 / x))")).toBe(2);
+        expect(count("(a / b) ** 2")).toBe(2);
     });
 });
