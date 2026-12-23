@@ -1,6 +1,9 @@
-import sample from "../examples/ripple.js" with { type: "text" };
+import file from "../examples/ripple.js" with { type: "text" };
 import type { FromWebview } from "../src/protocol";
 import { pageBody } from "../src/webview/page";
+
+// 拡張機能と同じく、改行を「\n」にそろえて渡す
+const sample = file.replace(/\r\n/g, "\n");
 
 /** VS Codeの代わりをする最小限の相手役 */
 document.body.innerHTML = pageBody(
