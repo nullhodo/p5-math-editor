@@ -1,0 +1,8 @@
+**
+!dist/extension.js
+!dist/webview.*
+!dist/p5.min.js
+!media/**
+!package.json
+!README.md
+!THIRD_PARTY.md

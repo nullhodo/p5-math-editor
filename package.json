@@ -1,0 +1,100 @@
+{
+    "name": "p5-math-editor",
+    "displayName": "p5 Math Editor",
+    "description": "p5.jsの割り算を2段の分数で読み書きできるエディタ",
+    "version": "0.1.0",
+    "publisher": "local",
+    "private": true,
+    "engines": {
+        "vscode": "^1.100.0"
+    },
+    "categories": [
+        "Education",
+        "Visualization"
+    ],
+    "main": "./dist/extension.js",
+    "activationEvents": [],
+    "contributes": {
+        "customEditors": [
+            {
+                "viewType": "p5math.editor",
+                "displayName": "分数エディタ",
+                "selector": [
+                    {
+                        "filenamePattern": "*.js"
+                    }
+                ],
+                "priority": "option"
+            }
+        ],
+        "commands": [
+            {
+                "command": "p5math.open",
+                "title": "分数エディタで開く",
+                "category": "p5",
+                "icon": "$(symbol-operator)"
+            },
+            {
+                "command": "p5math.openText",
+                "title": "コードとして開く",
+                "category": "p5",
+                "icon": "$(code)"
+            }
+        ],
+        "menus": {
+            "editor/title": [
+                {
+                    "command": "p5math.open",
+                    "when": "resourceExtname == .js && activeCustomEditorId != p5math.editor",
+                    "group": "navigation"
+                },
+                {
+                    "command": "p5math.openText",
+                    "when": "activeCustomEditorId == p5math.editor",
+                    "group": "navigation"
+                }
+            ],
+            "commandPalette": [
+                {
+                    "command": "p5math.open",
+                    "when": "resourceExtname == .js && activeCustomEditorId != p5math.editor"
+                },
+                {
+                    "command": "p5math.openText",
+                    "when": "activeCustomEditorId == p5math.editor"
+                }
+            ]
+        }
+    },
+    "scripts": {
+        "build": "node esbuild.mjs",
+        "dev": "node esbuild.mjs --serve",
+        "watch": "node esbuild.mjs --watch",
+        "check": "tsc --noEmit",
+        "test": "vitest run test/fraction.test.ts",
+        "format": "prettier --write src test dev esbuild.mjs",
+        "package": "pnpm build && vsce package --no-dependencies --skip-license --allow-missing-repository --no-rewrite-relative-links",
+        "test:editor": "node test/e2e/editor.mjs",
+        "test:vscode": "pnpm build && node test/e2e/vscode.mjs"
+    },
+    "devDependencies": {
+        "@codemirror/autocomplete": "^6.20.4",
+        "@codemirror/commands": "^6.11.2",
+        "@codemirror/lang-javascript": "^6.2.5",
+        "@codemirror/language": "^6.13.1",
+        "@codemirror/state": "^6.7.6",
+        "@codemirror/view": "^6.44.4",
+        "@lezer/common": "^1.5.7",
+        "@lezer/highlight": "^1.2.5",
+        "@lezer/javascript": "^1.5.8",
+        "@types/node": "^22.20.8",
+        "@types/vscode": "1.100.0",
+        "@vscode/vsce": "^4.1.1",
+        "esbuild": "^0.28.2",
+        "p5": "^1.11.13",
+        "playwright-core": "^1.66.1",
+        "prettier": "^3.10.3",
+        "typescript": "^7.1.2",
+        "vitest": "^5.1.2"
+    }
+}
