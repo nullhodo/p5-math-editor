@@ -149,7 +149,8 @@ button:focus-visible {
 #editor .cm-matchingBracket {
     color: inherit;
     background: none;
-    box-shadow: 0 1px 0 var(--accent);
+    --match: var(--accent);
+    box-shadow: 0 1px 0 var(--match);
 }
 
 .formula {
@@ -275,8 +276,17 @@ button:focus-visible {
 /* 括弧の字形は文字の大きさの約1.2倍の高さがある */
 .tall-bracket {
     display: inline-block;
-    transform: translateY(calc(var(--shift) * 1em))
-        scaleY(calc((var(--tall) - 0.2) / 1.2));
+    transform: translateY(calc(var(--shift) * 1em)) scaleY(var(--stretch));
+    --stretch: calc((var(--tall) - 0.2) / 1.2);
+}
+/* 対応する括弧の下線は、伸ばした括弧の下端に引く */
+#editor .cm-matchingBracket:has(> .tall-bracket) {
+    box-shadow: none;
+}
+.cm-matchingBracket > .tall-bracket {
+    background: linear-gradient(var(--match), var(--match)) no-repeat 0
+        calc(50% + 0.56em + 2px / var(--stretch)) / 100%
+        calc(1px / var(--stretch));
 }
 
 .tok-keyword,
@@ -312,5 +322,5 @@ button:focus-visible {
     > .cm-content
     > .cm-line
     > .cm-matchingBracket {
-    box-shadow: none;
+    --match: transparent;
 }
