@@ -64,15 +64,16 @@ JavaScript本来の `^` (ビットごとの排他的論理和) を使うとき�
 Node.jsとpnpmが必要です。最初に `pnpm install` を実行します。
 VS Codeでこのフォルダを開いて `F5` を押すと、拡張機能を試せます。
 
-| コマンド           | 内容                                                 |
-| ------------------ | ---------------------------------------------------- |
-| `pnpm dev`         | ブラウザで画面だけを開発する (`localhost:5178/dev/`) |
-| `pnpm build`       | `dist` に出力する                                    |
-| `pnpm check`       | 型検査                                               |
-| `pnpm test`        | 変換処理のテスト                                     |
-| `pnpm test:editor` | ブラウザ (Edge) でのキー操作のテスト                 |
-| `pnpm test:vscode` | VS Codeでの保存と元に戻す操作のテスト                |
-| `pnpm package`     | 配布用のVSIXを作る                                   |
+| コマンド             | 内容                                                 |
+| -------------------- | ---------------------------------------------------- |
+| `pnpm dev`           | ブラウザで画面だけを開発する (`localhost:5178/dev/`) |
+| `pnpm build`         | `dist` に出力する                                    |
+| `pnpm check`         | 型検査                                               |
+| `pnpm test`          | 変換処理のテスト                                     |
+| `pnpm test:editor`   | ブラウザ (Edge) でのキー操作のテスト                 |
+| `pnpm test:vscode`   | VS Codeでの保存と元に戻す操作のテスト                |
+| `pnpm test:security` | 悪意のあるスケッチを防げるかのテスト                 |
+| `pnpm package`       | 配布用のVSIXを作る                                   |
 
 ```text
 p5-math-editor/
@@ -95,4 +96,6 @@ p5-math-editor/
 └── media/
 ```
 
-同梱しているソフトウェアは [THIRD_PARTY.md](THIRD_PARTY.md) を参照してください。
+## 5. ライセンス
+
+[MIT](LICENSE) です。同梱しているソフトウェアは [THIRD_PARTY.md](THIRD_PARTY.md) を参照してください。

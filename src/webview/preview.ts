@@ -6,7 +6,11 @@ export interface SketchError {
 }
 
 /** スケッチ側で最初に動くコード。エラーを外へ知らせ、終わらないループを止める */
-const BOOT = `
+const BOOT = `{
+// WebRTCの通信はCSPで止められないので、機能ごと取り除く
+for (const name of Object.getOwnPropertyNames(window)) {
+    if (/^(webkit)?RTC/.test(name)) delete window[name];
+}
 let loopStart = 0;
 window.__loop = () => {
     const now = performance.now();
@@ -33,7 +37,22 @@ window.addEventListener("unhandledrejection", ({ reason }) => {
     const line = /sketch\\.js:(\\d+)/.exec(reason?.stack ?? "");
     report(String(reason), line ? Number(line[1]) : null);
 });
-`;
+}`;
+
+/**
+ * スケッチを実行するコード。nonceを読まれると、入れ子の画面でスクリプトを動かして
+ * WebRTCを取り戻せるので、scriptタグを消し、外から見えない場所で実行する
+ */
+const launch = (code: string, nonce: string) => `{
+const root = document.createElement("div").attachShadow({ mode: "closed" });
+const script = document.createElement("script");
+script.nonce = ${JSON.stringify(nonce)};
+script.textContent = ${code};
+root.append(script);
+for (const used of document.querySelectorAll("script")) used.remove();
+document.body.append(root.host);
+root.host.remove();
+}`;
 
 const inline = (code: string) => code.replace(/<\/(script)/gi, "<\\/$1");
 
@@ -71,7 +90,7 @@ export class Preview {
         frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;height:100%}body{display:grid;place-content:center;background:#fff}canvas{display:block}</style>
 ${script(BOOT)}${script(inline(this.library))}</head><body>
-${script(`const s=document.createElement("script");s.nonce=${JSON.stringify(this.nonce)};s.textContent=${code};document.body.append(s);`)}
+${script(launch(code, this.nonce))}
 </body></html>`;
         if (this.frame) this.frame.replaceWith(frame);
         else this.host.append(frame);

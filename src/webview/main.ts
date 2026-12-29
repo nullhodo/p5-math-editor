@@ -85,9 +85,9 @@ function receive(text: string) {
 }
 
 window.addEventListener("message", (event: MessageEvent<ToWebview>) => {
-    // スケッチ (iframe) からのメッセージを、VS Codeからのものと取り違えない
-    const frame = app.querySelector("iframe");
-    if (frame && event.source === frame.contentWindow) return;
+    // スケッチが作った画面からのメッセージを、VS Codeからのものと取り違えない。
+    // スケッチ側はsandboxで生成元が必ず異なるので、入れ子にしても見分けられる
+    if (event.origin !== window.origin) return;
     const message = event.data;
     if (message.type === "update") {
         revision = message.revision;
