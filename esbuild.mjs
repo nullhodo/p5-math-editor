@@ -1,4 +1,10 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import {
+    copyFile,
+    mkdir,
+    readdir,
+    readFile,
+    writeFile
+} from "node:fs/promises";
 import * as esbuild from "esbuild";
 
 const mode = process.argv[2];
@@ -48,5 +54,34 @@ if (mode === "--serve") {
         await (await esbuild.context(options)).watch();
     }
 } else {
-    await Promise.all([esbuild.build(extension), esbuild.build(webview)]);
+    const results = await Promise.all(
+        [extension, webview].map((options) =>
+            esbuild.build({ ...options, metafile: true })
+        )
+    );
+    await writeFile("dist/licenses.txt", await collectLicenses(results));
+}
+
+/** 出力に含まれるパッケージを調べ、ライセンスの全文を1つにまとめる */
+async function collectLicenses(results) {
+    const folders = new Set();
+    for (const { metafile } of results) {
+        for (const file of Object.keys(metafile.inputs)) {
+            const match = /^.*node_modules\/(@[^/]+\/)?[^/]+/.exec(file);
+            if (match) folders.add(match[0]);
+        }
+    }
+    const texts = [];
+    for (const folder of folders) {
+        const info = JSON.parse(
+            await readFile(`${folder}/package.json`, "utf8")
+        );
+        const file = (await readdir(folder)).find((f) =>
+            /^licen[cs]e/i.test(f)
+        );
+        if (!file) throw new Error(`${info.name} のライセンスが見つからない`);
+        const text = await readFile(`${folder}/${file}`, "utf8");
+        texts.push(`${info.name} ${info.version}\n\n${text.trim()}\n`);
+    }
+    return texts.sort().join(`\n${"-".repeat(72)}\n\n`);
 }

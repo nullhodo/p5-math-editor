@@ -2,7 +2,9 @@
 !dist/extension.js
 !dist/webview.*
 !dist/p5.min.js
+!dist/licenses.txt
 !media/**
 !package.json
 !README.md
+!LICENSE
 !THIRD_PARTY.md
