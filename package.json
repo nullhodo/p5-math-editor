@@ -2,7 +2,7 @@
     "name": "p5-math-editor",
     "displayName": "p5 Math Editor",
     "description": "p5.jsの分数、根号、累乗を数式の形で読み書きできるエディタ",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "publisher": "local",
     "private": true,
     "engines": {
@@ -18,7 +18,7 @@
         "customEditors": [
             {
                 "viewType": "p5math.editor",
-                "displayName": "分数エディタ",
+                "displayName": "p5 Math Editor",
                 "selector": [
                     {
                         "filenamePattern": "*.js"
@@ -30,14 +30,13 @@
         "commands": [
             {
                 "command": "p5math.open",
-                "title": "分数エディタで開く",
-                "category": "p5",
+                "title": "p5 Math Editorで開く",
                 "icon": "$(symbol-operator)"
             },
             {
                 "command": "p5math.openText",
                 "title": "コードとして開く",
-                "category": "p5",
+                "category": "p5 Math Editor",
                 "icon": "$(code)"
             }
         ],
