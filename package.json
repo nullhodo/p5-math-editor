@@ -2,7 +2,8 @@
     "name": "p5-math-editor",
     "displayName": "p5 Math Editor",
     "description": "p5.jsの分数、根号、累乗を数式の形で読み書きできるエディタ",
-    "version": "0.2.2",
+    "version": "0.2.3",
+    "license": "MIT",
     "publisher": "local",
     "private": true,
     "engines": {
@@ -72,9 +73,10 @@
         "check": "tsc --noEmit",
         "test": "vitest run test/formula.test.ts",
         "format": "prettier --write src test dev esbuild.mjs",
-        "package": "pnpm build && vsce package --no-dependencies --skip-license --allow-missing-repository --no-rewrite-relative-links",
+        "package": "pnpm build && vsce package --no-dependencies --allow-missing-repository --no-rewrite-relative-links",
         "test:editor": "node test/e2e/editor.mjs",
-        "test:vscode": "pnpm build && node test/e2e/vscode.mjs"
+        "test:vscode": "pnpm build && node test/e2e/vscode.mjs",
+        "test:security": "pnpm build && node test/e2e/security.mjs"
     },
     "devDependencies": {
         "@codemirror/autocomplete": "^6.20.4",
