@@ -36,7 +36,12 @@ if (mode === "--serve") {
         entryPoints: { ...webview.entryPoints, dev: "dev/dev.ts" }
     });
     await context.watch();
-    const { port } = await context.serve({ servedir: ".", port: 5178 });
+    const { port } = await context.serve({
+        servedir: ".",
+        // プロジェクト全体を配信するので、ほかの機器には公開しない
+        host: "127.0.0.1",
+        port: 5178
+    });
     console.log(`http://localhost:${port}/dev/`);
 } else if (mode === "--watch") {
     for (const options of [extension, webview]) {
