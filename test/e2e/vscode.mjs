@@ -37,7 +37,7 @@ try {
     const page = await app.firstWindow();
     page.setDefaultTimeout(25000);
     await page.locator(".tab", { hasText: "sketch.js" }).waitFor();
-    await page.getByRole("button", { name: "分数エディタで開く" }).click();
+    await page.getByRole("button", { name: "p5 Math Editorで開く" }).click();
 
     let frame;
     for (let i = 0; i < 100 && !frame; i++) {
@@ -52,8 +52,8 @@ try {
         }
         await page.waitForTimeout(150);
     }
-    assert.ok(frame, "分数エディタが開かない");
-    console.log("ok   ボタンから分数エディタを開く");
+    assert.ok(frame, "p5 Math Editorが開かない");
+    console.log("ok   ボタンからp5 Math Editorを開く");
 
     await frame.frameLocator("#stage iframe").locator("canvas").waitFor();
     console.log("ok   VS Codeの中でスケッチが動く");
